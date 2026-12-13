@@ -33,7 +33,7 @@ public sealed class MacroHostTests : IDisposable
     private void Press(params Key[] keys)
     {
         foreach (var k in keys) _host.HandleInput(Ev.Down(k));
-        foreach (var k in keys.Reverse()) _host.HandleInput(Ev.Up(k));
+        foreach (var k in Enumerable.Reverse(keys)) _host.HandleInput(Ev.Up(k));
     }
 
     private void Advance(int ms) => _time.Advance(TimeSpan.FromMilliseconds(ms));
