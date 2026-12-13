@@ -1,0 +1,8 @@
+<Window x:Class="CustoMacro.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CustoMacro" Height="720" Width="1100">
+    <Grid>
+        <TextBlock Text="CustoMacro" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="28" />
+    </Grid>
+</Window>

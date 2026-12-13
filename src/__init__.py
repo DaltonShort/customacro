@@ -1,1 +1,0 @@
-# CustomMacro application package

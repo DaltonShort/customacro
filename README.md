@@ -1,47 +1,31 @@
-# CustomMacro
+# CustoMacro
 
-A premium-looking, customizable macro profile manager built for Windows today with Linux compatibility in mind.
+A customizable Windows macro app for gaming and productivity: hotkey-triggered
+macros, record mode, per-app profiles, and a panic key.
 
-## Features
+> Rebuild in progress. See [docs/PLAN.md](docs/PLAN.md) for status.
 
-- Create, save, activate, and deactivate macro profiles
-- Define simple macros as a trigger key and planned keystrokes
-- Global trigger listener works while the app is running
-- Toggle individual macros on/off
-- Modern UI with sidebar, profile controls, and macro editor
-- JSON-based profile persistence in `profiles/`
+- [Requirements](docs/REQUIREMENTS.md)
+- [Research notes](docs/RESEARCH.md)
+- [Phased plan](docs/PLAN.md)
 
-## Install
+## Build & test
 
-1. Create a Python virtual environment:
-
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
-
-2. Install dependencies:
-
-   ```powershell
-   pip install -r requirements.txt
-   ```
-
-## Run
+Requires the .NET 9 SDK.
 
 ```powershell
-python main.py
+dotnet build CustoMacro.sln
+dotnet test CustoMacro.sln
+dotnet run --project src/CustoMacro.App   # Windows only
 ```
 
-## Project structure
+Core logic (`src/CustoMacro.Core`) is platform-independent and its tests run on any OS.
 
-- `main.py` — application entrypoint
-- `src/models.py` — profile and macro data models
-- `src/storage.py` — JSON persistence for profiles
-- `src/ui.py` — Qt GUI frontend
-- `profiles/` — saved profile files
+## Layout
 
-## Future enhancements
-
-- hotkey capture and runtime macro execution
-- Linux-compatible input drivers and daemon mode
-- advanced macro conditions, sequences and folder import/export
+| Path | Purpose |
+| --- | --- |
+| `src/CustoMacro.Core` | Models, persistence, trigger/record/playback engines (no Windows deps) |
+| `src/CustoMacro.Windows` | Win32 hooks, `SendInput`, foreground-window watcher |
+| `src/CustoMacro.App` | WPF desktop UI |
+| `tests/CustoMacro.Core.Tests` | xUnit tests |
