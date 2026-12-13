@@ -46,7 +46,16 @@ public sealed class MacroHost : IDisposable
         get { lock (_gate) return [.. _running.Keys]; }
     }
 
-    public void SetProfiles(IEnumerable<Profile> profiles) => _profiles = [.. profiles];
+    /// <summary>While true (e.g. the UI is capturing a hotkey), macros don't trigger; the panic key still works.</summary>
+    public bool SuspendTriggers { get; set; }
+
+    /// <summary>Replaces the profile list and stops running macros that were removed or disabled.</summary>
+    public void SetProfiles(IEnumerable<Profile> profiles)
+    {
+        _profiles = [.. profiles];
+        var live = _profiles.SelectMany(p => p.Macros).Where(m => m.Enabled).Select(m => m.Id).ToHashSet();
+        foreach (var id in RunningMacroIds.Where(id => !live.Contains(id))) Stop(id);
+    }
 
     public void SetActiveProfile(Guid? id)
     {
@@ -128,7 +137,7 @@ public sealed class MacroHost : IDisposable
         }
 
         var profile = ActiveProfile;
-        if (!Settings.MacrosEnabled || profile is null) return;
+        if (!Settings.MacrosEnabled || SuspendTriggers || profile is null) return;
 
         foreach (var macro in profile.Macros.ToArray())
         {
@@ -138,13 +147,22 @@ public sealed class MacroHost : IDisposable
 
     private void OnKeyUp(Key key)
     {
-        lock (_gate) _keys.Release(key);
-
-        var profile = ActiveProfile;
-        if (profile is null) return;
-        foreach (var macro in profile.Macros.ToArray())
+        Modifiers stillHeld;
+        lock (_gate)
         {
-            if (macro.Mode == TriggerMode.WhileHeld && macro.Trigger?.Key == key) Stop(macro.Id);
+            _keys.Release(key);
+            stillHeld = _keys.HeldModifiers();
+        }
+
+        var releasedModifier = KeyInfo.ModifierOf(key) & ~stillHeld;
+        var running = RunningMacroIds;
+        if (running.Count == 0) return;
+
+        // Search every profile: focus may have switched profiles while the chord was held.
+        foreach (var macro in _profiles.SelectMany(p => p.Macros).ToArray())
+        {
+            if (macro.Mode != TriggerMode.WhileHeld || macro.Trigger is not { } trigger || !running.Contains(macro.Id)) continue;
+            if (trigger.Key == key || (trigger.Modifiers & releasedModifier) != 0) Stop(macro.Id);
         }
     }
 
