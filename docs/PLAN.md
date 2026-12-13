@@ -26,11 +26,11 @@ Core interfaces (faked in tests):
 - `IForegroundAppSource` — raises focused process-name changes.
 - `IShell` — launch app, open URL, run command.
 
-## Phase 0 — Requirements, research, scaffold ✅ (this PR)
+## Phase 0 — Requirements, research, scaffold ✅
 - Interview → `docs/REQUIREMENTS.md`; research → `docs/RESEARCH.md`; this plan.
 - Wipe v1. Solution with Core / Windows / App / Core.Tests. Windows CI (build + test).
 
-## Phase 1 — Domain model + persistence (Core, TDD)
+## Phase 1 — Domain model + persistence (Core, TDD) ✅
 - `Key` (virtual-key codes + names), `KeyChord` parse/format/match (`"Ctrl+Shift+F1"`).
 - `Macro`, `Profile`, `TriggerMode` (Once w/ tap count 1–3, RepeatN, ToggleLoop, WhileHeld), `Settings`.
 - Step types (polymorphic): KeyTap, KeyDown, KeyUp, TypeText, Delay, MouseClick,
@@ -39,9 +39,9 @@ Core interfaces (faked in tests):
   corrupt-file tolerance, settings file.
 - Done when: round-trip and validation tests pass.
 
-## Phase 2 — Engines (Core, TDD)
-- `ChordTracker`: tracks held keys from input events; detects chord press/release.
-- `TriggerEngine`: per-macro state machine for all trigger modes, tap counting in a
+## Phase 2 — Engines (Core, TDD) ✅
+- `KeyboardState`: tracks held keys from input events; detects chord press/release.
+- Trigger handling (in `MacroHost`): per-macro state for all trigger modes, tap counting in a
   window, ignores injected events, disabled while recording.
 - `MacroRunner`: executes steps through `IInputSink`/`IShell`/`IDelay`, loops,
   cancellation, releases held keys/buttons on stop, releases physically held
