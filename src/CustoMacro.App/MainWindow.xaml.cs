@@ -10,6 +10,14 @@ public partial class MainWindow : Window
 {
     private static App App => App.Current;
     private bool _loading;
+    private List<StepRow> _stepRows = [];
+
+    /// <summary>Wraps a step so equal-valued steps are still distinct rows in the list.</summary>
+    private sealed class StepRow(Step step)
+    {
+        public Step Step { get; } = step;
+        public override string ToString() => Step.ToString();
+    }
 
     public MainWindow()
     {
@@ -197,8 +205,7 @@ public partial class MainWindow : Window
         ModeCombo.SelectedIndex = (int)(macro?.Mode ?? TriggerMode.Once);
         TapCombo.SelectedIndex = Math.Clamp((macro?.TapCount ?? 1) - 1, 0, 2);
         RepeatBox.Text = (macro?.RepeatCount ?? 1).ToString();
-        StepList.ItemsSource = macro?.Steps;
-        StepList.Items.Refresh();
+        RebuildStepRows(macro);
         _loading = false;
         UpdateModePanels();
     }
@@ -332,15 +339,20 @@ public partial class MainWindow : Window
 
     // ---- Steps ----
 
-    private List<int> SelectedStepIndexes(Macro macro) =>
-        [.. StepList.SelectedItems.Cast<Step>().Select(s => macro.Steps.IndexOf(s)).Where(i => i >= 0).Distinct().Order()];
+    private void RebuildStepRows(Macro? macro)
+    {
+        _stepRows = macro is null ? [] : [.. macro.Steps.Select(s => new StepRow(s))];
+        StepList.ItemsSource = _stepRows;
+    }
+
+    private List<int> SelectedStepIndexes() =>
+        [.. StepList.SelectedItems.Cast<StepRow>().Select(r => _stepRows.IndexOf(r)).Where(i => i >= 0).Distinct().Order()];
 
     private void ReloadSteps(Macro macro, IEnumerable<int> select)
     {
-        StepList.Items.Refresh();
-        StepList.SelectedItems.Clear();
-        foreach (var i in select.Where(i => i >= 0 && i < macro.Steps.Count))
-            StepList.SelectedItems.Add(macro.Steps[i]);
+        RebuildStepRows(macro);
+        foreach (var i in select.Where(i => i >= 0 && i < _stepRows.Count))
+            StepList.SelectedItems.Add(_stepRows[i]);
         SaveMacro();
     }
 
@@ -349,7 +361,7 @@ public partial class MainWindow : Window
         if (SelectedMacro is not { } macro) return;
         var step = await StepDialog.ShowAsync(this, null);
         if (step is null) return;
-        var indexes = SelectedStepIndexes(macro);
+        var indexes = SelectedStepIndexes();
         var at = indexes.Count > 0 ? indexes[^1] + 1 : macro.Steps.Count;
         macro.Steps.Insert(at, step);
         ReloadSteps(macro, [at]);
@@ -357,9 +369,9 @@ public partial class MainWindow : Window
 
     private async void EditStep_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedMacro is not { } macro || StepList.SelectedItem is not Step existing) return;
-        var index = macro.Steps.IndexOf(existing);
-        var step = await StepDialog.ShowAsync(this, existing);
+        if (SelectedMacro is not { } macro || StepList.SelectedItem is not StepRow row) return;
+        var index = _stepRows.IndexOf(row);
+        var step = await StepDialog.ShowAsync(this, row.Step);
         if (step is null || index < 0) return;
         macro.Steps[index] = step;
         ReloadSteps(macro, [index]);
@@ -368,7 +380,7 @@ public partial class MainWindow : Window
     private void DuplicateStep_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedMacro is not { } macro) return;
-        var indexes = SelectedStepIndexes(macro);
+        var indexes = SelectedStepIndexes();
         if (indexes.Count == 0) return;
         var copies = indexes.Select(i => macro.Steps[i]).ToList();
         var at = indexes[^1] + 1;
@@ -379,7 +391,7 @@ public partial class MainWindow : Window
     private void DeleteStep_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedMacro is not { } macro) return;
-        var indexes = SelectedStepIndexes(macro);
+        var indexes = SelectedStepIndexes();
         if (indexes.Count == 0) return;
         foreach (var i in Enumerable.Reverse(indexes)) macro.Steps.RemoveAt(i);
         ReloadSteps(macro, [Math.Min(indexes[0], macro.Steps.Count - 1)]);
@@ -392,7 +404,7 @@ public partial class MainWindow : Window
     private void MoveSteps(int direction)
     {
         if (SelectedMacro is not { } macro) return;
-        var indexes = SelectedStepIndexes(macro);
+        var indexes = SelectedStepIndexes();
         if (indexes.Count == 0) return;
         if (direction < 0 && indexes[0] == 0) return;
         if (direction > 0 && indexes[^1] == macro.Steps.Count - 1) return;
@@ -432,7 +444,7 @@ public partial class MainWindow : Window
                 macro.Steps.AddRange(steps);
                 Show();
                 Activate();
-                StepList.Items.Refresh();
+                if (SelectedMacro == macro) RebuildStepRows(macro);
                 SaveMacro();
                 SetStatus($"Recorded {steps.Count} step(s) into \"{macro.Name}\".");
             });
