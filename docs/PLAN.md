@@ -60,7 +60,7 @@ Core interfaces (faked in tests):
 - `IShell` via `Process.Start`.
 - Pure helpers (VK→scan code ext flag table, coordinate normalization) unit-tested.
 
-## Phase 4 — WPF UI (CustoMacro.App)
+## Phase 4 — WPF UI (CustoMacro.App) ✅
 - Main window: profile list (add/rename/duplicate/delete, process names, default,
   activate), master on/off, macro list (enable toggle), macro editor (name, trigger
   capture box, mode + tap count / N), step editor (add/edit/delete/reorder/duplicate).

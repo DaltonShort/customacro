@@ -250,6 +250,76 @@ public sealed class MacroHostTests : IDisposable
     }
 
     [Fact]
+    public async Task WhileHeld_StopsWhenChordModifierIsReleased()
+    {
+        AddMacro("Ctrl+F1", TriggerMode.WhileHeld, new KeyTapStep(Key.A), new DelayStep(100));
+        _host.HandleInput(Ev.Down(Key.LeftCtrl));
+        _host.HandleInput(Ev.Down(Key.F1));
+        await Wait.Until(() => _host.RunningMacroIds.Count == 1);
+        _host.HandleInput(Ev.Up(Key.LeftCtrl));
+        await Wait.Until(() => _host.RunningMacroIds.Count == 0);
+    }
+
+    [Fact]
+    public async Task WhileHeld_KeepsRunningWhileOtherSideModifierStillHeld()
+    {
+        AddMacro("Ctrl+F1", TriggerMode.WhileHeld, new KeyTapStep(Key.A), new DelayStep(100));
+        _host.HandleInput(Ev.Down(Key.LeftCtrl));
+        _host.HandleInput(Ev.Down(Key.RightCtrl));
+        _host.HandleInput(Ev.Down(Key.F1));
+        await Wait.Until(() => _host.RunningMacroIds.Count == 1);
+        _host.HandleInput(Ev.Up(Key.LeftCtrl));
+        await Wait.Settle();
+        Assert.Single(_host.RunningMacroIds);
+        _host.StopAll();
+    }
+
+    [Fact]
+    public async Task WhileHeld_StopsOnReleaseEvenAfterProfileSwitch()
+    {
+        AddMacro("F1", TriggerMode.WhileHeld, new KeyTapStep(Key.A), new DelayStep(100));
+        var other = new Profile { Name = "Other" };
+        _host.SetProfiles([_profile, other]);
+        _host.HandleInput(Ev.Down(Key.F1));
+        await Wait.Until(() => _host.RunningMacroIds.Count == 1);
+        _host.SetActiveProfile(other.Id);
+        _host.HandleInput(Ev.Up(Key.F1));
+        await Wait.Until(() => _host.RunningMacroIds.Count == 0);
+    }
+
+    [Fact]
+    public async Task SetProfiles_StopsMacrosThatWereDisabledOrRemoved()
+    {
+        var a = AddMacro("F1", TriggerMode.ToggleLoop, new KeyTapStep(Key.A), new DelayStep(100));
+        AddMacro("F2", TriggerMode.ToggleLoop, new KeyTapStep(Key.B), new DelayStep(100));
+        Press(Key.F1);
+        Press(Key.F2);
+        await Wait.Until(() => _host.RunningMacroIds.Count == 2);
+
+        a.Enabled = false;
+        _host.SetProfiles([_profile]);
+        await Wait.Until(() => _host.RunningMacroIds.Count == 1);
+
+        _host.SetProfiles([]);
+        await Wait.Until(() => _host.RunningMacroIds.Count == 0);
+    }
+
+    [Fact]
+    public async Task SuspendTriggers_BlocksTriggersButNotPanic()
+    {
+        AddMacro("F1", TriggerMode.ToggleLoop, new KeyTapStep(Key.A), new DelayStep(100));
+        Press(Key.F1);
+        await Wait.Until(() => _host.RunningMacroIds.Count == 1);
+
+        _host.SuspendTriggers = true;
+        AddMacro("F2", TriggerMode.Once, new KeyTapStep(Key.B));
+        Press(Key.F2);
+        Press(Key.LeftCtrl, Key.LeftShift, Key.F12);
+        await Wait.Until(() => _host.RunningMacroIds.Count == 0);
+        Assert.Equal(0, _sink.Count("down B"));
+    }
+
+    [Fact]
     public async Task InfiniteLoopWithoutDelay_IsThrottled()
     {
         AddMacro("F1", TriggerMode.ToggleLoop, new KeyTapStep(Key.A));
