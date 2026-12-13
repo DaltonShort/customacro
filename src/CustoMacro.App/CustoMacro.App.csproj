@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CustoMacro</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CustoMacro.Core\CustoMacro.Core.csproj" />
+    <ProjectReference Include="..\CustoMacro.Windows\CustoMacro.Windows.csproj" />
+  </ItemGroup>
+
+</Project>
