@@ -53,7 +53,7 @@ Core interfaces (faked in tests):
 - `MacroHost`: wires the above together (the app's single entry point into Core).
 - Done when: engine tests cover every trigger mode, tap counts, panic, recorder rules.
 
-## Phase 3 — Windows adapters (CustoMacro.Windows)
+## Phase 3 — Windows adapters (CustoMacro.Windows) ✅
 - Hook thread with message loop (`WH_KEYBOARD_LL`, `WH_MOUSE_LL`) → `IInputSource`.
 - `SendInput` scan-code sink → `IInputSink`; Unicode text; absolute virtual-desktop mouse.
 - `SetWinEventHook` foreground watcher → `IForegroundAppSource`.

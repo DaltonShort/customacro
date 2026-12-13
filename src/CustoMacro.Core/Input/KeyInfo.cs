@@ -35,6 +35,12 @@ public static class KeyInfo
 
     public static bool IsModifier(Key key) => ModifierOf(key) != Modifiers.None;
 
+    /// <summary>Keys that need the extended-key flag when sent as scan codes.</summary>
+    public static bool IsExtended(Key key) => key is
+        Key.RightCtrl or Key.RightAlt or Key.Insert or Key.Delete or Key.Home or Key.End or
+        Key.PageUp or Key.PageDown or Key.Left or Key.Up or Key.Right or Key.Down or
+        Key.NumLock or Key.Divide or Key.PrintScreen or Key.LeftWin or Key.RightWin or Key.Apps;
+
     public static string GetName(Key key) => key switch
     {
         Key.Escape => "Esc",
