@@ -14,12 +14,12 @@ internal static class PositionPicker
         var overlay = new OverlayWindow("Click the spot to use — Esc to cancel");
 
         await Task.Delay(250);
-        app.InputInterceptor = e =>
+        app.Host.SuspendTriggers = true;
+        app.InputObserver = e =>
         {
-            if (e.IsInjected) return false;
+            if (e.IsInjected) return;
             if (e.Kind == InputKind.MouseDown) result.TrySetResult((e.X, e.Y));
             else if (e.Kind == InputKind.KeyDown && e.Key == CoreKey.Escape) result.TrySetResult(null);
-            return true;
         };
         overlay.Show();
         try
@@ -28,7 +28,8 @@ internal static class PositionPicker
         }
         finally
         {
-            app.InputInterceptor = null;
+            app.InputObserver = null;
+            app.Host.SuspendTriggers = false;
             overlay.Close();
             await Task.Delay(150);
         }

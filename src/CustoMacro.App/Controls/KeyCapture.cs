@@ -30,6 +30,5 @@ internal static class KeyCapture
     }
 
     /// <summary>While a capture box has focus, key presses must not fire macros.</summary>
-    public static void SuppressTriggers(bool suppress) =>
-        App.Current.InputInterceptor = suppress ? e => e.Kind == Core.Engine.InputKind.KeyDown : null;
+    public static void SuppressTriggers(bool suppress) => App.Current.Host.SuspendTriggers = suppress;
 }

@@ -19,8 +19,8 @@ public partial class App : Application
     public MacroHost Host { get; private set; } = null!;
     public List<Profile> Profiles { get; } = [];
 
-    /// <summary>When set, sees each physical input event first; returning true keeps it from the macro host.</summary>
-    public Func<InputEvent, bool>? InputInterceptor { get; set; }
+    /// <summary>When set, sees each input event before the macro host does.</summary>
+    public Action<InputEvent>? InputObserver { get; set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -101,7 +101,7 @@ public partial class App : Application
 
     private void OnInput(InputEvent e)
     {
-        if (InputInterceptor?.Invoke(e) == true) return;
+        InputObserver?.Invoke(e);
         Host.HandleInput(e);
     }
 }
