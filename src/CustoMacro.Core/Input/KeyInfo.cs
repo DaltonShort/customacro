@@ -45,6 +45,7 @@ public static class KeyInfo
     {
         Key.Escape => "Esc",
         >= Key.D0 and <= Key.D9 => ((char)('0' + (key - Key.D0))).ToString(),
+        _ when !Enum.IsDefined(key) => $"VK_{(int)key:X2}",
         _ => key.ToString(),
     };
 
@@ -61,6 +62,14 @@ public static class KeyInfo
         }
 
         if (Aliases.TryGetValue(text, out key)) return true;
+
+        if (text.StartsWith("VK_", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(text.AsSpan(3), System.Globalization.NumberStyles.HexNumber, null, out var vk) &&
+            vk is > 0 and < 0xFF)
+        {
+            key = (Key)vk;
+            return true;
+        }
 
         if (!char.IsDigit(text[0]) && Enum.TryParse(text, ignoreCase: true, out key) && Enum.IsDefined(key) && key != Key.None)
             return true;

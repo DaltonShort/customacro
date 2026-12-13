@@ -68,4 +68,20 @@ public class KeyChordTests
         Assert.Equal(expected, KeyInfo.ModifierOf(key));
         Assert.Equal(expected != Modifiers.None, KeyInfo.IsModifier(key));
     }
+
+    [Fact]
+    public void KeyInfo_UnnamedVirtualKeys_RoundTrip()
+    {
+        var browserBack = (Key)0xA6;
+        Assert.Equal("VK_A6", KeyInfo.GetName(browserBack));
+        Assert.True(KeyInfo.TryParse("VK_A6", out var parsed));
+        Assert.Equal(browserBack, parsed);
+        Assert.Equal(new KeyChord(Modifiers.Ctrl, browserBack), KeyChord.Parse(new KeyChord(Modifiers.Ctrl, browserBack).ToString()));
+    }
+
+    [Theory]
+    [InlineData("VK_00")]
+    [InlineData("VK_100")]
+    [InlineData("VK_ZZ")]
+    public void KeyInfo_RejectsOutOfRangeVirtualKeys(string text) => Assert.False(KeyInfo.TryParse(text, out _));
 }
